@@ -8,5 +8,6 @@ namespace Construction.Models.APIModels.request
         public string Rolename { get; set; }
         // Organisationid will be set from JWT claims in controller
         public Guid Organisationid { get; set; }
+        public short? Rank { get; set; }
     }
 }

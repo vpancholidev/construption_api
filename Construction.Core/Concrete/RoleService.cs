@@ -35,12 +35,19 @@ namespace Construction.Core.Concrete
             if (await _roleRepository.ExistsByNameAsync(request.Rolename, request.Organisationid))
                 return ServiceResult<Role>.Fail("Role with the same name already exists.");
 
-            var role = new Role
+            // Get all existing roles for the organisation to determine highest rank
+            var existingRoles = await _roleRepository.GetAllAsync(request.Organisationid);
+            var highestRank = existingRoles.Any() ? existingRoles.Max(r => r.Rank ?? 0) : (short)0;
+
+            // Use AutoMapper to create Role entity from request
+            var role = _mapper.Map<Role>(request);
+            role.Roleid = Guid.NewGuid();
+            
+            // Set rank to highest + 1 if not provided
+            if (!role.Rank.HasValue || role.Rank.Value == 0)
             {
-                Roleid = Guid.NewGuid(),
-                Rolename = request.Rolename,
-                Organisationid = request.Organisationid
-            };
+                role.Rank = (short)(highestRank + 1);
+            }
 
             await _roleRepository.AddAsync(role);
             await _roleRepository.CommitAsync();
@@ -82,7 +89,8 @@ namespace Construction.Core.Concrete
                     return ServiceResult<Role>.Fail("Role with the same name already exists.");
             }
 
-            existingRole.Rolename = request.Rolename;
+            // Map updated fields from request into existingRole
+            _mapper.Map(request, existingRole);
             await _roleRepository.CommitAsync();
 
             return ServiceResult<Role>.Ok(existingRole);

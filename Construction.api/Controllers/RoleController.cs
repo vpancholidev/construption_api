@@ -90,5 +90,38 @@ namespace Construction.api.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Unexpected error", details = ex.Message });
             }
         }
+
+        // New endpoint: bulk update ranks for roles
+        [HttpPut("updateranks")]
+        public async Task<IActionResult> UpdateRanks([FromBody] List<RoleUpdateRequestModel> updates)
+        {
+            if (updates == null || !updates.Any()) return BadRequest("Invalid payload");
+
+            var orgIdClaim = User.FindFirst("OrganisationId")?.Value;
+            if (string.IsNullOrEmpty(orgIdClaim) || !Guid.TryParse(orgIdClaim, out var organisationId))
+                return Unauthorized(new { message = "OrganisationId claim missing or invalid in token." });
+
+            var results = new List<object>();
+
+            foreach (var upd in updates)
+            {
+                if (upd == null || upd.Roleid == Guid.Empty) continue;
+                upd.Organisationid = organisationId;
+                try
+                {
+                    var res = await _roleService.UpdateRoleAsync(upd);
+                    if (!res.Success)
+                        results.Add(new { upd.Roleid, success = false, message = res.ErrorMessage });
+                    else
+                        results.Add(new { upd.Roleid, success = true });
+                }
+                catch (Exception ex)
+                {
+                    results.Add(new { upd.Roleid, success = false, message = ex.Message });
+                }
+            }
+
+            return Ok(new { results });
+        }
     }
 }

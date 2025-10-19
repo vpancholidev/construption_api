@@ -12,5 +12,6 @@ namespace Construction.Models.APIModels.response
         public string Rolename { get; set; }
 
         public Guid Organisationid { get; set; }
+        public short? Rank { get; set; }
     }
 }
